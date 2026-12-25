@@ -33,7 +33,7 @@ export async function composeClient() {
     jsx: 'transform',
     jsxFactory: 'React.createElement',
     jsxFragment: 'React.Fragment',
-    external: ['react'],
+    external: ['react', 'react-dom'],
     legalComments: 'none',
     logLevel: 'silent',
   })

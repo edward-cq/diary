@@ -41,19 +41,21 @@ window.__ModuleLoader__.load({
     });
     module.exports = __toCommonJS(index_exports);
     var import_react = __toESM(require("react"), 1);
+    var import_react_dom = require("react-dom");
     var name = "dsh-diary-plugin-client";
     var inject = ["slots", "locale", "layout"];
     var NS = "dshDiary";
     var PANEL_ID = "retro-diary";
     var API = {
       health: "/api/dsh-diary/health",
-      smoke: "/api/dsh-diary/smoke"
+      smoke: "/api/dsh-diary/smoke",
+      sessions: "/api/dsh-diary/sessions"
     };
     var zh = {
       sidebarLabel: "\u590D\u76D8\u65E5\u5FD7",
       pageTitle: "\u590D\u76D8\u65E5\u5FD7",
-      phaseBadge: "\u9636\u6BB5 0 \xB7 \u6280\u672F\u9884\u7814",
-      pageIntro: "\u63D2\u4EF6\u9AA8\u67B6\u5DF2\u52A0\u8F7D\u3002\u8FD9\u91CC\u5C06\u5728\u540E\u7EED\u9636\u6BB5\u627F\u8F7D\u590D\u76D8\u65E5\u5FD7\u7684\u5217\u8868\u3001\u9884\u89C8\u4E0E\u7F16\u8F91\u9762\u677F\u3002",
+      phaseBadge: "\u9636\u6BB5 1 \xB7 \u6838\u5FC3\u95ED\u73AF",
+      pageIntro: "\u5728\u5BF9\u8BDD\u4E2D\u8F93\u5165 /diary \u6253\u5F00\u804A\u5929\u65C1\u7684\u590D\u76D8\u9762\u677F\uFF1B\u751F\u6210\u7684\u590D\u76D8\u65E5\u5FD7\u53EF\u7F16\u8F91\u5E76\u4FDD\u5B58\u5230\u672C\u5730\u3002\u65E5\u5FD7\u5217\u8868\u4E0E\u9884\u89C8\u5C06\u5728\u9636\u6BB5 2 \u63A5\u5165\u3002",
       healthTitle: "Host \u63A5\u53E3",
       healthDesc: "\u9A8C\u8BC1\u63D2\u4EF6\u4E0E DSH Host \u7684\u672C\u5730\u901A\u9053\u662F\u5426\u8FDE\u901A\u3002",
       healthBtn: "\u68C0\u67E5 Host \u63A5\u53E3",
@@ -62,16 +64,50 @@ window.__ModuleLoader__.load({
       smokeBtn: "\u5199\u5165\u6D4B\u8BD5\u590D\u76D8",
       backBtn: "\u8FD4\u56DE\u4F1A\u8BDD",
       loading: "\u8BF7\u6C42\u4E2D\u2026",
-      sectionTitle: "\u590D\u76D8\u65E5\u5FD7",
-      sectionBody: "\u9636\u6BB5 0 \u5360\u4F4D\uFF1A\u8BB0\u5F55\u5F00\u5173\u3001\u6807\u9898\u4E0E\u6B63\u6587\u7F16\u8F91\u5C06\u5728\u9636\u6BB5 1 \u63A5\u5165\u3002",
-      sectionHint: "\u5F53\u524D\u4E3A\u4F1A\u8BDD\u9762\u677F\u5360\u4F4D\u5206\u680F\u3002",
-      errorPrefix: "\u8BF7\u6C42\u5931\u8D25\uFF1A"
+      errorPrefix: "\u8BF7\u6C42\u5931\u8D25\uFF1A",
+      panelTitle: "\u590D\u76D8\u65E5\u5FD7",
+      titlePlaceholder: "\u590D\u76D8\u6807\u9898",
+      bodyPlaceholder: "## \u6982\u8FF0\n\u2026\n\n## \u5173\u952E\u8FDB\u5C55\n\u2026\n\n## \u7ED3\u8BBA / \u51B3\u5B9A\n\u2026\n\n## \u5F85\u529E / \u672A\u51B3\n\u2026",
+      editorEmptyGenerating: "\u6B63\u5728\u751F\u6210\u590D\u76D8\u65E5\u5FD7\uFF0C\u5B8C\u6210\u540E\u53EF\u5728\u8FD9\u91CC\u7F16\u8F91\u3002",
+      statusDraft: "\u8349\u7A3F \xB7 \u5C1A\u672A\u4FDD\u5B58",
+      statusDirty: "\u6709\u672A\u4FDD\u5B58\u4FEE\u6539",
+      statusSaved: "\u5DF2\u4FDD\u5B58",
+      statusGenerating: "\u6B63\u5728\u751F\u6210\u2026",
+      savedPath: "\u5DF2\u4FDD\u5B58\u5230 {path}",
+      save: "\u4FDD\u5B58",
+      saving: "\u4FDD\u5B58\u4E2D\u2026",
+      close: "\u5173\u95ED",
+      cancel: "\u53D6\u6D88",
+      cancelGenerate: "\u53D6\u6D88\u751F\u6210",
+      rebuild: "\u91CD\u65B0\u751F\u6210",
+      rebuildRunning: "\u751F\u6210\u4E2D\u2026",
+      retryGenerate: "\u91CD\u8BD5\u751F\u6210",
+      autosaveSaving: "\u6B63\u5728\u81EA\u52A8\u4FDD\u5B58\u8349\u7A3F\u2026",
+      autosaveSaved: "\u8349\u7A3F\u5DF2\u81EA\u52A8\u4FDD\u5B58",
+      autosaveError: "\u8349\u7A3F\u81EA\u52A8\u4FDD\u5B58\u5931\u8D25",
+      errorBannerPrefix: "\u64CD\u4F5C\u5931\u8D25\uFF1A",
+      pollErrorPrefix: "\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A",
+      confirmSaveTitle: "\u4FDD\u5B58\u590D\u76D8\u65E5\u5FD7\uFF1F",
+      confirmSaveBody: "\u4FDD\u5B58\u540E\u5C06\u5199\u5165 $DSH_HOME/diaries\uFF0C\u6C38\u4E45\u4FDD\u7559\u672C\u6B21\u590D\u76D8\u3002",
+      confirmSaveOk: "\u786E\u8BA4\u4FDD\u5B58",
+      confirmCancelTitleUnsaved: "\u53D6\u6D88\u8BB0\u5F55\uFF1F",
+      confirmCancelBodyUnsaved: "\u53D6\u6D88\u540E\uFF0C\u672C\u6B21\u751F\u6210\u7684\u590D\u76D8\u5185\u5BB9\u4E0D\u4F1A\u8BB0\u5F55\u5230\u65E5\u5FD7\uFF0C\u8349\u7A3F\u5C06\u88AB\u4E22\u5F03\u3002",
+      confirmCancelTitleSaved: "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
+      confirmCancelBodySaved: "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\u5E76\u5173\u95ED\uFF1F\u5DF2\u4FDD\u5B58\u7684\u590D\u76D8\u65E5\u5FD7\u4E0D\u4F1A\u88AB\u5220\u9664\u3002",
+      confirmCancelOkUnsaved: "\u786E\u8BA4\u53D6\u6D88",
+      confirmCancelOkSaved: "\u653E\u5F03\u4FEE\u6539\u5E76\u5173\u95ED",
+      continueEditing: "\u7EE7\u7EED\u7F16\u8F91",
+      confirmRebuildTitle: "\u91CD\u65B0\u751F\u6210\u590D\u76D8\u65E5\u5FD7\uFF1F",
+      confirmRebuildBody: "\u5C06\u6839\u636E\u5F53\u524D\u4F1A\u8BDD\u5168\u90E8\u53EF\u89C1\u5BF9\u8BDD\u91CD\u65B0\u751F\u6210\uFF1B\u5F53\u524D\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\u4F1A\u88AB\u66FF\u6362\uFF0C\u5DF2\u4FDD\u5B58\u7684\u65E5\u5FD7\u5728\u518D\u6B21\u4FDD\u5B58\u524D\u4FDD\u6301\u4E0D\u53D8\u3002",
+      confirmRebuildOk: "\u786E\u8BA4\u91CD\u65B0\u751F\u6210",
+      modalDismiss: "\u53D6\u6D88",
+      sectionPercent: "{percent}%"
     };
     var en = {
       sidebarLabel: "Retro diary",
       pageTitle: "Retro diary",
-      phaseBadge: "Phase 0 \xB7 API probe",
-      pageIntro: "Plugin skeleton loaded. The log list, preview and editor arrive in later phases.",
+      phaseBadge: "Phase 1 \xB7 Core loop",
+      pageIntro: "Type /diary in a conversation to open the diary panel beside chat; generated retrospectives are editable and saved locally. The log list and preview arrive in phase 2.",
       healthTitle: "Host API",
       healthDesc: "Checks the local channel between the plugin and the DSH host.",
       healthBtn: "Check host API",
@@ -80,12 +116,46 @@ window.__ModuleLoader__.load({
       smokeBtn: "Write smoke diary",
       backBtn: "Back to conversation",
       loading: "Requesting\u2026",
-      sectionTitle: "Retro diary",
-      sectionBody: "Phase 0 placeholder: recording toggle, title and body editor land in phase 1.",
-      sectionHint: "Placeholder section in the session panel.",
-      errorPrefix: "Request failed: "
+      errorPrefix: "Request failed: ",
+      panelTitle: "Retro diary",
+      titlePlaceholder: "Retrospective title",
+      bodyPlaceholder: "## \u6982\u8FF0\n\u2026\n\n## \u5173\u952E\u8FDB\u5C55\n\u2026\n\n## \u7ED3\u8BBA / \u51B3\u5B9A\n\u2026\n\n## \u5F85\u529E / \u672A\u51B3\n\u2026",
+      editorEmptyGenerating: "Generating the retrospective. You can edit it here once it is ready.",
+      statusDraft: "Draft \xB7 not saved yet",
+      statusDirty: "Unsaved changes",
+      statusSaved: "Saved",
+      statusGenerating: "Generating\u2026",
+      savedPath: "Saved to {path}",
+      save: "Save",
+      saving: "Saving\u2026",
+      close: "Close",
+      cancel: "Cancel",
+      cancelGenerate: "Cancel generation",
+      rebuild: "Regenerate",
+      rebuildRunning: "Generating\u2026",
+      retryGenerate: "Retry generation",
+      autosaveSaving: "Autosaving draft\u2026",
+      autosaveSaved: "Draft autosaved",
+      autosaveError: "Draft autosave failed",
+      errorBannerPrefix: "Action failed: ",
+      pollErrorPrefix: "State refresh failed: ",
+      confirmSaveTitle: "Save retrospective?",
+      confirmSaveBody: "Saving writes the entry under $DSH_HOME/diaries and keeps it permanently.",
+      confirmSaveOk: "Save",
+      confirmCancelTitleUnsaved: "Discard this diary?",
+      confirmCancelBodyUnsaved: "This generated retrospective will not be recorded and the draft will be discarded.",
+      confirmCancelTitleSaved: "Discard unsaved changes?",
+      confirmCancelBodySaved: "Discard unsaved changes and close? The saved entry will not be deleted.",
+      confirmCancelOkUnsaved: "Discard draft",
+      confirmCancelOkSaved: "Discard and close",
+      continueEditing: "Keep editing",
+      confirmRebuildTitle: "Regenerate retrospective?",
+      confirmRebuildBody: "The retrospective will be regenerated from all visible conversation messages. Unsaved changes will be replaced; the saved entry stays unchanged until you save again.",
+      confirmRebuildOk: "Regenerate",
+      modalDismiss: "Cancel",
+      sectionPercent: "{percent}%"
     };
-    var STYLES = `
+    var PAGE_STYLES = `
     .dsh-diary-page {
       box-sizing: border-box;
       height: 100%;
@@ -104,7 +174,7 @@ window.__ModuleLoader__.load({
       background: color-mix(in srgb, currentColor 9%, transparent);
       opacity: 0.85;
     }
-    .dsh-diary-intro { margin: 0 0 24px; opacity: 0.72; max-width: 60ch; }
+    .dsh-diary-intro { margin: 0 0 24px; opacity: 0.72; max-width: 62ch; }
     .dsh-diary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .dsh-diary-card {
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
@@ -133,20 +203,195 @@ window.__ModuleLoader__.load({
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
     }
-    .dsh-diary-section {
-      display: flex; flex-direction: column; gap: 4px; padding: 4px 0;
-      font-size: 13px; line-height: 1.5;
-    }
-    .dsh-diary-section-title { font-weight: 600; font-size: 13px; }
-    .dsh-diary-section-body { opacity: 0.75; }
-    .dsh-diary-section-hint { opacity: 0.5; font-size: 12px; }
+    .dsh-diary-hint { opacity: 0.55; font-size: 12px; }
     `;
-    async function requestJson(url, options) {
-      const response = await fetch(url, {
+    var PANEL_STYLES = `
+    .dsh-diary-overlay {
+      box-sizing: border-box;
+      position: fixed;
+      top: 64px;
+      right: 16px;
+      bottom: 96px;
+      width: min(430px, calc(100vw - 32px));
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+      background: var(--dsw-alias-bg-layer-1, #ffffff);
+      color: var(--dsw-alias-label-primary, #1f2328);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .dsh-diary-overlay * { box-sizing: border-box; }
+    .dsh-diary-overlay-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.18));
+    }
+    .dsh-diary-overlay-heading { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .dsh-diary-overlay-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .dsh-diary-overlay-status {
+      font-size: 12px;
+      color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.82));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 260px;
+    }
+    .dsh-diary-overlay-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .dsh-diary-ghost-btn {
+      appearance: none; height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.85));
+      font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .dsh-diary-ghost-btn:hover:not(:disabled) {
+      color: var(--dsw-alias-label-primary, #1f2328);
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+    .dsh-diary-ghost-btn:disabled { opacity: 0.45; cursor: default; }
+    .dsh-diary-progress { padding: 9px 16px 0; display: flex; flex-direction: column; gap: 5px; }
+    .dsh-diary-progress-track {
+      height: 4px; border-radius: 999px; overflow: hidden;
+      background: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2328) 10%, transparent);
+    }
+    .dsh-diary-progress-bar {
+      height: 100%; border-radius: 999px;
+      background: var(--dsw-alias-brand-primary, #4d6bfe);
+      transition: width 220ms ease;
+    }
+    .dsh-diary-progress-bar[data-indeterminate] {
+      width: 35% !important;
+      animation: dsh-diary-indeterminate 1.2s ease-in-out infinite;
+    }
+    @keyframes dsh-diary-indeterminate {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(320%); }
+    }
+    .dsh-diary-progress-label {
+      font-size: 12px;
+      color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.82));
+    }
+    .dsh-diary-banner {
+      margin: 10px 16px 0;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: space-between;
+      word-break: break-word;
+    }
+    .dsh-diary-banner-error {
+      color: var(--dsw-alias-state-error-primary, #c0392b);
+      background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c0392b) 9%, transparent);
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #c0392b) 22%, transparent);
+    }
+    .dsh-diary-banner-info {
+      color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.85));
+      background: color-mix(in srgb, currentColor 5%, transparent);
+    }
+    .dsh-diary-banner-btn {
+      flex-shrink: 0; appearance: none; height: 24px; padding: 0 8px; border-radius: 6px;
+      border: 1px solid currentColor; background: transparent; color: inherit;
+      font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .dsh-diary-banner-btn:disabled { opacity: 0.5; cursor: default; }
+    .dsh-diary-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 16px 12px; gap: 8px; }
+    .dsh-diary-title-input {
+      width: 100%; flex-shrink: 0;
+      border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: inherit;
+      padding: 6px 8px; font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+      outline: none;
+    }
+    .dsh-diary-title-input:hover:not(:disabled) { background: color-mix(in srgb, currentColor 4%, transparent); }
+    .dsh-diary-title-input:focus { border-color: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35)); background: color-mix(in srgb, currentColor 3%, transparent); }
+    .dsh-diary-title-input::placeholder { color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.6)); font-weight: 500; }
+    .dsh-diary-body-input {
+      flex: 1; min-height: 140px; width: 100%; resize: none;
+      border: 1px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.2)); border-radius: 10px;
+      background: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2328) 2.5%, transparent);
+      color: inherit; padding: 11px 12px;
+      font: inherit; font-size: 13px; line-height: 1.65;
+      outline: none;
+    }
+    .dsh-diary-body-input:focus { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 55%, transparent); }
+    .dsh-diary-body-input:disabled, .dsh-diary-title-input:disabled { opacity: 0.62; cursor: default; }
+    .dsh-diary-body-input::placeholder { color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.55)); }
+    .dsh-diary-overlay-foot {
+      flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 16px 14px;
+      border-top: 1px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.18));
+    }
+    .dsh-diary-meta {
+      min-height: 16px;
+      font-size: 12px;
+      color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.8));
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .dsh-diary-foot-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .dsh-diary-btn-panel {
+      appearance: none; height: 32px; padding: 0 14px; border-radius: 8px;
+      border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));
+      background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .dsh-diary-btn-panel:hover:not(:disabled) { background: color-mix(in srgb, currentColor 7%, transparent); }
+    .dsh-diary-btn-panel:disabled { opacity: 0.48; cursor: default; }
+    .dsh-diary-btn-panel-primary {
+      border-color: transparent; color: #fff;
+      background: var(--dsw-alias-brand-primary, #4d6bfe);
+    }
+    .dsh-diary-btn-panel-primary:hover:not(:disabled) { filter: brightness(0.94); background: var(--dsw-alias-brand-primary, #4d6bfe); }
+    .dsh-diary-btn-panel-danger { color: var(--dsw-alias-state-error-primary, #c0392b); }
+    .dsh-diary-modal-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(0, 0, 0, 0.38);
+      animation: dsh-diary-fade 120ms ease-out;
+    }
+    @keyframes dsh-diary-fade { from { opacity: 0; } to { opacity: 1; } }
+    .dsh-diary-modal {
+      width: min(390px, 100%);
+      border-radius: 14px; padding: 20px;
+      background: var(--dsw-alias-bg-layer-1, #ffffff);
+      color: var(--dsw-alias-label-primary, #1f2328);
+      border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+      font-size: 13px; line-height: 1.6;
+    }
+    .dsh-diary-modal h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+    .dsh-diary-modal p { margin: 0 0 18px; color: var(--dsw-alias-label-secondary, rgba(80, 80, 80, 0.88)); }
+    .dsh-diary-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    @media (max-width: 900px) {
+      .dsh-diary-overlay {
+        top: auto; left: 12px; right: 12px; bottom: 12px;
+        width: auto; max-height: min(72vh, 640px);
+      }
+    }
+    `;
+    async function requestJson(url, options = {}) {
+      const { method = "GET", body, signal } = options;
+      const init = {
+        method,
         credentials: "same-origin",
         headers: { accept: "application/json" },
-        ...options
-      });
+        signal
+      };
+      if (body !== void 0) {
+        init.headers["content-type"] = "application/json";
+        init.body = JSON.stringify(body);
+      }
+      const response = await fetch(url, init);
       const text = await response.text();
       let payload;
       try {
@@ -155,10 +400,28 @@ window.__ModuleLoader__.load({
         payload = { raw: text };
       }
       if (!response.ok) {
-        const message = payload && typeof payload === "object" && typeof payload.error === "string" ? payload.error : `HTTP ${response.status}`;
-        throw new Error(message);
+        const error = new Error(payload && typeof payload === "object" && typeof payload.error === "string" ? payload.error : `HTTP ${response.status}`);
+        error.status = response.status;
+        error.code = payload && typeof payload === "object" ? payload.code : void 0;
+        throw error;
       }
       return payload;
+    }
+    function sessionUrl(sessionId, action) {
+      return `${API.sessions}/${encodeURIComponent(sessionId)}/${action}`;
+    }
+    function messageOf(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    function contentSignature(content) {
+      if (!content) return "";
+      return [
+        content.id ?? "",
+        content.title ?? "",
+        content.titleLocked ? "1" : "0",
+        content.updatedAt ?? "",
+        content.body ?? ""
+      ].join("");
     }
     function DiaryIcon({ size = 16 }) {
       return /* @__PURE__ */ import_react.default.createElement(
@@ -182,13 +445,12 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ import_react.default.createElement(DiaryIcon, { size });
     }
     function formatError(t, error) {
-      const message = error instanceof Error ? error.message : String(error);
-      return `${t("errorPrefix")}${message}`;
+      return `${t("errorPrefix")}${messageOf(error)}`;
     }
     function DiaryPanel({ t, selectPanel, checkHealth, writeSmoke }) {
       const [busy, setBusy] = (0, import_react.useState)(false);
       const [output, setOutput] = (0, import_react.useState)("");
-      const run = (0, import_react.useCallback)(async (label, action) => {
+      const run = async (label, action) => {
         setBusy(true);
         setOutput(`${label} \u2026`);
         try {
@@ -201,8 +463,8 @@ window.__ModuleLoader__.load({
         } finally {
           setBusy(false);
         }
-      }, [t]);
-      return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-page", "data-dsh-diary-panel": "phase-0" }, /* @__PURE__ */ import_react.default.createElement("style", null, STYLES), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-shell" }, /* @__PURE__ */ import_react.default.createElement("header", { className: "dsh-diary-header" }, /* @__PURE__ */ import_react.default.createElement("h1", { className: "dsh-diary-title" }, t("pageTitle")), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-badge" }, t("phaseBadge"))), /* @__PURE__ */ import_react.default.createElement("p", { className: "dsh-diary-intro" }, t("pageIntro")), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-grid" }, /* @__PURE__ */ import_react.default.createElement("section", { className: "dsh-diary-card" }, /* @__PURE__ */ import_react.default.createElement("h2", null, t("healthTitle")), /* @__PURE__ */ import_react.default.createElement("p", null, t("healthDesc")), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-actions" }, /* @__PURE__ */ import_react.default.createElement(
+      };
+      return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-page", "data-dsh-diary-panel": "phase-1" }, /* @__PURE__ */ import_react.default.createElement("style", null, PAGE_STYLES), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-shell" }, /* @__PURE__ */ import_react.default.createElement("header", { className: "dsh-diary-header" }, /* @__PURE__ */ import_react.default.createElement("h1", { className: "dsh-diary-title" }, t("pageTitle")), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-badge" }, t("phaseBadge"))), /* @__PURE__ */ import_react.default.createElement("p", { className: "dsh-diary-intro" }, t("pageIntro")), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-grid" }, /* @__PURE__ */ import_react.default.createElement("section", { className: "dsh-diary-card" }, /* @__PURE__ */ import_react.default.createElement("h2", null, t("healthTitle")), /* @__PURE__ */ import_react.default.createElement("p", null, t("healthDesc")), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-actions" }, /* @__PURE__ */ import_react.default.createElement(
         "button",
         {
           type: "button",
@@ -220,10 +482,498 @@ window.__ModuleLoader__.load({
           onClick: () => run(t("smokeBtn"), writeSmoke)
         },
         t("smokeBtn")
-      )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsh-diary-btn", onClick: () => selectPanel(null) }, t("backBtn")), busy && /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-section-hint" }, t("loading"))), output.length > 0 && /* @__PURE__ */ import_react.default.createElement("pre", { className: "dsh-diary-output", "aria-live": "polite" }, output)));
+      )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsh-diary-btn", onClick: () => selectPanel(null) }, t("backBtn")), busy && /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-hint" }, t("loading"))), output.length > 0 && /* @__PURE__ */ import_react.default.createElement("pre", { className: "dsh-diary-output", "aria-live": "polite" }, output)));
     }
-    function DiarySection({ t }) {
-      return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-section", "data-dsh-diary-section": "phase-0" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-section-title" }, t("sectionTitle")), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-section-body" }, t("sectionBody")), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-section-hint" }, t("sectionHint")));
+    function ConfirmModal({ t, modal, busy, onConfirm, onDismiss }) {
+      const isSave = modal.type === "save";
+      const isCancel = modal.type === "cancel";
+      const isRebuild = modal.type === "rebuild";
+      let title = "";
+      let bodyText = "";
+      let confirmLabel = "";
+      let danger = false;
+      if (isSave) {
+        title = t("confirmSaveTitle");
+        bodyText = t("confirmSaveBody");
+        confirmLabel = t("confirmSaveOk");
+      } else if (isCancel) {
+        const hasSaved = modal.saved === true;
+        title = hasSaved ? t("confirmCancelTitleSaved") : t("confirmCancelTitleUnsaved");
+        bodyText = hasSaved ? t("confirmCancelBodySaved") : t("confirmCancelBodyUnsaved");
+        confirmLabel = hasSaved ? t("confirmCancelOkSaved") : t("confirmCancelOkUnsaved");
+        danger = true;
+      } else if (isRebuild) {
+        title = t("confirmRebuildTitle");
+        bodyText = t("confirmRebuildBody");
+        confirmLabel = t("confirmRebuildOk");
+      }
+      return /* @__PURE__ */ import_react.default.createElement(
+        "div",
+        {
+          className: "dsh-diary-modal-backdrop",
+          role: "presentation",
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget && !busy) onDismiss();
+          }
+        },
+        /* @__PURE__ */ import_react.default.createElement(
+          "div",
+          {
+            className: "dsh-diary-modal",
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-label": title,
+            "data-dsh-diary-modal": modal.type
+          },
+          /* @__PURE__ */ import_react.default.createElement("h3", null, title),
+          /* @__PURE__ */ import_react.default.createElement("p", null, bodyText),
+          /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-modal-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsh-diary-btn-panel", disabled: busy, onClick: onDismiss }, t("modalDismiss")), /* @__PURE__ */ import_react.default.createElement(
+            "button",
+            {
+              type: "button",
+              className: `dsh-diary-btn-panel ${danger ? "dsh-diary-btn-panel-danger" : "dsh-diary-btn-panel-primary"}`,
+              disabled: busy,
+              onClick: onConfirm
+            },
+            confirmLabel
+          ))
+        )
+      );
+    }
+    function DiaryOverlay({ sessionId, initialState, t, onClosed }) {
+      const [state, setState] = (0, import_react.useState)(initialState);
+      const stateRef = (0, import_react.useRef)(initialState);
+      const initialContent = initialState?.content;
+      const [title, setTitle] = (0, import_react.useState)(initialContent?.title ?? "");
+      const [body, setBody] = (0, import_react.useState)(initialContent?.body ?? "");
+      const [titleLocked, setTitleLocked] = (0, import_react.useState)(Boolean(initialContent?.titleLocked));
+      const fieldsRef = (0, import_react.useRef)({
+        title: initialContent?.title ?? "",
+        body: initialContent?.body ?? "",
+        titleLocked: Boolean(initialContent?.titleLocked)
+      });
+      const [localDirty, setLocalDirty] = (0, import_react.useState)(false);
+      const localDirtyRef = (0, import_react.useRef)(false);
+      const lastAdoptedSigRef = (0, import_react.useRef)("");
+      const editSeqRef = (0, import_react.useRef)(0);
+      const mutationSeqRef = (0, import_react.useRef)(0);
+      const autosaveTimerRef = (0, import_react.useRef)(null);
+      const closedRef = (0, import_react.useRef)(false);
+      const [autosaveState, setAutosaveState] = (0, import_react.useState)("idle");
+      const [actionError, setActionError] = (0, import_react.useState)("");
+      const [pollError, setPollError] = (0, import_react.useState)("");
+      const [busy, setBusy] = (0, import_react.useState)(false);
+      const [modal, setModal] = (0, import_react.useState)(null);
+      const applyIncomingState = (next) => {
+        stateRef.current = next;
+        setState(next);
+      };
+      const setFields = (patch) => {
+        const next = { ...fieldsRef.current, ...patch };
+        fieldsRef.current = next;
+        if ("title" in patch) setTitle(next.title);
+        if ("body" in patch) setBody(next.body);
+        if ("titleLocked" in patch) setTitleLocked(next.titleLocked);
+      };
+      (0, import_react.useEffect)(() => {
+        if (state.generating) return;
+        if (localDirtyRef.current) return;
+        const sig = contentSignature(state.content);
+        if (sig === lastAdoptedSigRef.current) return;
+        lastAdoptedSigRef.current = sig;
+        const next = {
+          title: state.content?.title ?? "",
+          body: state.content?.body ?? "",
+          titleLocked: Boolean(state.content?.titleLocked)
+        };
+        fieldsRef.current = next;
+        setTitle(next.title);
+        setBody(next.body);
+        setTitleLocked(next.titleLocked);
+        localDirtyRef.current = Boolean(state.dirty);
+        setLocalDirty(Boolean(state.dirty));
+      }, [state]);
+      (0, import_react.useEffect)(() => {
+        if (state.pendingRebuild && !state.generating && !busy && modal === null && !closedRef.current) {
+          setModal({ type: "rebuild", source: "command" });
+        }
+      }, [state.pendingRebuild, state.generating, busy, modal]);
+      (0, import_react.useEffect)(() => {
+        let disposed = false;
+        let timer = null;
+        const tick = async () => {
+          if (disposed || closedRef.current) return;
+          const started = mutationSeqRef.current;
+          let next = null;
+          try {
+            next = await requestJson(sessionUrl(sessionId, "state"));
+          } catch (error) {
+            if (!disposed && !closedRef.current) setPollError(messageOf(error));
+          }
+          if (disposed || closedRef.current) return;
+          if (next !== null) {
+            if (started === mutationSeqRef.current) {
+              setPollError("");
+              if (next.open === false) {
+                closedRef.current = true;
+                onClosed(next);
+                return;
+              }
+              applyIncomingState(next);
+            }
+          }
+          if (!disposed && !closedRef.current) {
+            timer = window.setTimeout(tick, stateRef.current?.generating ? 450 : 900);
+          }
+        };
+        tick();
+        return () => {
+          disposed = true;
+          if (timer !== null) window.clearTimeout(timer);
+        };
+      }, [sessionId]);
+      (0, import_react.useEffect)(() => () => {
+        closedRef.current = true;
+        if (autosaveTimerRef.current !== null) {
+          window.clearTimeout(autosaveTimerRef.current);
+          autosaveTimerRef.current = null;
+        }
+      }, []);
+      (0, import_react.useEffect)(() => {
+        if (modal === null) return void 0;
+        const onKeyDown = (event) => {
+          if (event.key === "Escape" && !busy) {
+            event.preventDefault();
+            handleModalDismiss();
+          }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+      });
+      async function runAutosave() {
+        if (closedRef.current) return;
+        const seq = editSeqRef.current;
+        const fields = fieldsRef.current;
+        mutationSeqRef.current += 1;
+        setAutosaveState("saving");
+        try {
+          const next = await requestJson(sessionUrl(sessionId, "draft"), {
+            method: "POST",
+            body: { title: fields.title, body: fields.body, titleLocked: fields.titleLocked }
+          });
+          if (closedRef.current) return;
+          if (seq !== editSeqRef.current) return;
+          applyIncomingState(next);
+          if (!next.dirty) {
+            localDirtyRef.current = false;
+            setLocalDirty(false);
+            lastAdoptedSigRef.current = "";
+          }
+          setAutosaveState("saved");
+        } catch (error) {
+          if (closedRef.current || seq !== editSeqRef.current) return;
+          setAutosaveState("error");
+          setActionError(`${t("autosaveError")}\uFF1A${messageOf(error)}`);
+        }
+      }
+      function scheduleAutosave() {
+        if (autosaveTimerRef.current !== null) window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = window.setTimeout(() => {
+          autosaveTimerRef.current = null;
+          void runAutosave();
+        }, 650);
+      }
+      function markEdited() {
+        editSeqRef.current += 1;
+        localDirtyRef.current = true;
+        setLocalDirty(true);
+        setActionError("");
+        setAutosaveState("idle");
+        scheduleAutosave();
+      }
+      function handleTitleChange(event) {
+        const value = event.target.value;
+        const prev = fieldsRef.current;
+        const titleLockedNext = prev.titleLocked || value !== prev.title;
+        setFields({ title: value, titleLocked: titleLockedNext });
+        markEdited();
+      }
+      function handleBodyChange(event) {
+        setFields({ body: event.target.value });
+        markEdited();
+      }
+      function clearAutosaveTimer() {
+        if (autosaveTimerRef.current !== null) {
+          window.clearTimeout(autosaveTimerRef.current);
+          autosaveTimerRef.current = null;
+        }
+      }
+      async function performSave() {
+        if (busy) return;
+        clearAutosaveTimer();
+        mutationSeqRef.current += 1;
+        setBusy(true);
+        setActionError("");
+        setModal(null);
+        try {
+          const fields = fieldsRef.current;
+          const next = await requestJson(sessionUrl(sessionId, "save"), {
+            method: "POST",
+            body: { title: fields.title, body: fields.body, titleLocked: fields.titleLocked }
+          });
+          if (closedRef.current) return;
+          applyIncomingState(next);
+          const content = next.content;
+          const adopted = {
+            title: content?.title ?? fields.title,
+            body: content?.body ?? fields.body,
+            titleLocked: Boolean(content?.titleLocked ?? fields.titleLocked)
+          };
+          fieldsRef.current = adopted;
+          setTitle(adopted.title);
+          setBody(adopted.body);
+          setTitleLocked(adopted.titleLocked);
+          localDirtyRef.current = false;
+          setLocalDirty(false);
+          lastAdoptedSigRef.current = contentSignature(content);
+          setAutosaveState("idle");
+        } catch (error) {
+          if (!closedRef.current) setActionError(`${t("errorBannerPrefix")}${messageOf(error)}`);
+        } finally {
+          if (!closedRef.current) setBusy(false);
+        }
+      }
+      async function performCancel() {
+        if (busy) return;
+        clearAutosaveTimer();
+        mutationSeqRef.current += 1;
+        setBusy(true);
+        setActionError("");
+        setModal(null);
+        try {
+          const next = await requestJson(sessionUrl(sessionId, "cancel"), { method: "POST" });
+          if (closedRef.current) return;
+          closedRef.current = true;
+          onClosed(next);
+        } catch (error) {
+          if (!closedRef.current) {
+            setActionError(`${t("errorBannerPrefix")}${messageOf(error)}`);
+            setBusy(false);
+          }
+        }
+      }
+      async function performRebuild() {
+        if (busy) return;
+        clearAutosaveTimer();
+        mutationSeqRef.current += 1;
+        setBusy(true);
+        setActionError("");
+        setModal(null);
+        try {
+          const next = await requestJson(sessionUrl(sessionId, "rebuild"), { method: "POST" });
+          if (closedRef.current) return;
+          applyIncomingState(next);
+          const content = next.content;
+          const adopted = {
+            title: content?.title ?? "",
+            body: content?.body ?? "",
+            titleLocked: Boolean(content?.titleLocked)
+          };
+          fieldsRef.current = adopted;
+          setTitle(adopted.title);
+          setBody(adopted.body);
+          setTitleLocked(adopted.titleLocked);
+          lastAdoptedSigRef.current = contentSignature(content);
+          localDirtyRef.current = false;
+          setLocalDirty(false);
+          editSeqRef.current += 1;
+          setAutosaveState("idle");
+        } catch (error) {
+          if (!closedRef.current) {
+            setActionError(`${t("errorBannerPrefix")}${messageOf(error)}`);
+            if (localDirtyRef.current) scheduleAutosave();
+          }
+        } finally {
+          if (!closedRef.current) setBusy(false);
+        }
+      }
+      function handleModalDismiss() {
+        if (busy) return;
+        const current = modal;
+        setModal(null);
+        if (current?.type === "rebuild" && current.source === "command") {
+          mutationSeqRef.current += 1;
+          const snapshot = stateRef.current;
+          if (snapshot) applyIncomingState({ ...snapshot, pendingRebuild: false });
+          void requestJson(sessionUrl(sessionId, "rebuild-dismiss"), { method: "POST" }).then((next) => {
+            if (!closedRef.current) applyIncomingState(next);
+          }).catch(() => {
+          });
+        }
+      }
+      function handleModalConfirm() {
+        if (busy || modal === null) return;
+        if (modal.type === "save") void performSave();
+        else if (modal.type === "cancel") void performCancel();
+        else if (modal.type === "rebuild") void performRebuild();
+      }
+      function handleSaveClick() {
+        if (busy || generating) return;
+        if (dirty) setModal({ type: "save" });
+        else void performSave();
+      }
+      function handleCancelClick() {
+        if (busy) return;
+        if (dirty) setModal({ type: "cancel", saved: Boolean(state.file) });
+        else void performCancel();
+      }
+      function handleRebuildClick() {
+        if (busy || generating || !hasContent) return;
+        setModal({ type: "rebuild", source: "local" });
+      }
+      const generating = Boolean(state.generating);
+      const dirty = localDirty || Boolean(state.dirty);
+      const hasContent = Boolean(title.length > 0 || body.length > 0);
+      const progress = state.progress;
+      const percent = progress && progress.total > 0 ? Math.min(100, Math.max(0, Math.round(progress.current / progress.total * 100))) : null;
+      const statusText = generating ? progress?.message || t("statusGenerating") : dirty ? state.file ? t("statusDirty") : t("statusDraft") : state.file ? t("statusSaved") : t("statusDraft");
+      const cancelLabel = generating && !dirty ? t("cancelGenerate") : state.file && !dirty ? t("close") : t("cancel");
+      const footerHint = generating ? "" : dirty ? state.file ? `${t("statusDirty")} \xB7 ${state.file}` : t("statusDraft") : state.file ? t("savedPath").replace("{path}", state.file) : t("statusDraft");
+      const autosaveHint = autosaveState === "saving" ? t("autosaveSaving") : autosaveState === "saved" ? t("autosaveSaved") : "";
+      const showEmptyGenerating = generating && !hasContent;
+      const serverError = state.error;
+      const inputsDisabled = generating || busy;
+      return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-overlay", "data-dsh-diary-overlay": "phase-1", role: "region", "aria-label": t("panelTitle") }, /* @__PURE__ */ import_react.default.createElement("style", null, PANEL_STYLES), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-overlay-head" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-overlay-heading" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-overlay-title" }, t("panelTitle")), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-overlay-status", title: statusText }, statusText)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-overlay-head-actions" }, /* @__PURE__ */ import_react.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-diary-ghost-btn",
+          disabled: busy || generating || !hasContent,
+          onClick: handleRebuildClick,
+          title: t("rebuild")
+        },
+        generating ? t("rebuildRunning") : t("rebuild")
+      ))), generating && /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-progress", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-progress-track" }, /* @__PURE__ */ import_react.default.createElement(
+        "div",
+        {
+          className: "dsh-diary-progress-bar",
+          "data-indeterminate": percent === null ? "" : void 0,
+          style: percent === null ? void 0 : { width: `${percent}%` }
+        }
+      )), /* @__PURE__ */ import_react.default.createElement("span", { className: "dsh-diary-progress-label" }, progress?.message || t("statusGenerating"))), serverError && /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-banner dsh-diary-banner-error", role: "alert" }, /* @__PURE__ */ import_react.default.createElement("span", null, serverError), /* @__PURE__ */ import_react.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-diary-banner-btn",
+          disabled: busy || generating,
+          onClick: () => {
+            if (!busy && !generating) void performRebuild();
+          }
+        },
+        t("retryGenerate")
+      )), actionError && /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-banner dsh-diary-banner-error", role: "alert" }, /* @__PURE__ */ import_react.default.createElement("span", null, actionError)), pollError && /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-banner dsh-diary-banner-info", role: "status" }, /* @__PURE__ */ import_react.default.createElement("span", null, `${t("pollErrorPrefix")}${pollError}`)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-editor" }, /* @__PURE__ */ import_react.default.createElement(
+        "input",
+        {
+          className: "dsh-diary-title-input",
+          type: "text",
+          value: title,
+          onChange: handleTitleChange,
+          placeholder: showEmptyGenerating ? t("statusGenerating") : t("titlePlaceholder"),
+          "aria-label": t("titlePlaceholder"),
+          disabled: inputsDisabled,
+          spellCheck: false,
+          autoComplete: "off"
+        }
+      ), /* @__PURE__ */ import_react.default.createElement(
+        "textarea",
+        {
+          className: "dsh-diary-body-input",
+          value: body,
+          onChange: handleBodyChange,
+          placeholder: showEmptyGenerating ? t("editorEmptyGenerating") : t("bodyPlaceholder"),
+          "aria-label": t("bodyPlaceholder"),
+          disabled: inputsDisabled,
+          spellCheck: false
+        }
+      )), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-overlay-foot" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-meta", title: footerHint || autosaveHint }, footerHint, footerHint && autosaveHint ? " \xB7 " : "", autosaveHint), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsh-diary-foot-actions" }, /* @__PURE__ */ import_react.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-diary-btn-panel",
+          disabled: busy,
+          onClick: handleCancelClick,
+          "data-dsh-diary-action": "cancel"
+        },
+        cancelLabel
+      ), /* @__PURE__ */ import_react.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-diary-btn-panel dsh-diary-btn-panel-primary",
+          disabled: busy || generating,
+          onClick: handleSaveClick,
+          "data-dsh-diary-action": "save"
+        },
+        busy ? t("saving") : t("save")
+      ))), modal !== null && /* @__PURE__ */ import_react.default.createElement(
+        ConfirmModal,
+        {
+          t,
+          modal,
+          busy,
+          onConfirm: handleModalConfirm,
+          onDismiss: handleModalDismiss
+        }
+      ));
+    }
+    function DiaryDock({ sessionId, t }) {
+      const [state, setState] = (0, import_react.useState)(null);
+      const activeState = state && state.sessionId === sessionId ? state : null;
+      const open = Boolean(activeState?.open);
+      (0, import_react.useEffect)(() => {
+        setState(null);
+        return void 0;
+      }, [sessionId]);
+      (0, import_react.useEffect)(() => {
+        if (!sessionId || open) return void 0;
+        let disposed = false;
+        let inFlight = false;
+        let timer = null;
+        const poll = async () => {
+          if (disposed || inFlight) return;
+          inFlight = true;
+          try {
+            const next = await requestJson(sessionUrl(sessionId, "state"));
+            if (!disposed) {
+              setState(next);
+              if (next.open === true) return;
+            }
+          } catch {
+          } finally {
+            inFlight = false;
+            if (!disposed) timer = window.setTimeout(poll, 800);
+          }
+        };
+        poll();
+        return () => {
+          disposed = true;
+          if (timer !== null) window.clearTimeout(timer);
+        };
+      }, [sessionId, open]);
+      if (!sessionId || !activeState || !activeState.open) return null;
+      return (0, import_react_dom.createPortal)(
+        /* @__PURE__ */ import_react.default.createElement(
+          DiaryOverlay,
+          {
+            key: sessionId,
+            sessionId,
+            initialState: activeState,
+            t,
+            onClosed: (next) => setState(next)
+          }
+        ),
+        document.body
+      );
     }
     function apply(ctx) {
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-diary-plugin: dictionaries");
@@ -251,15 +1001,14 @@ window.__ModuleLoader__.load({
         },
         SidebarIcon
       ));
-      ctx.slots.inject("conversation.session.panel.section", () => ctx.slots.register(
+      ctx.slots.inject("conversation.composer.dock", () => ctx.slots.register(
         {
-          name: "conversation.session.panel.section",
-          id: PANEL_ID,
-          order: 60,
-          label: () => t("sidebarLabel"),
+          name: "conversation.composer.dock",
+          id: "retro-diary-dock",
+          order: 40,
           locale: NS
         },
-        DiarySection
+        DiaryDock
       ));
     }
     return module.exports;

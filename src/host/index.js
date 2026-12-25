@@ -1,74 +1,37 @@
 /**
  * Host half of dsh-diary-plugin.
  *
- * Phase 0 only provides the minimal scaffolding:
- * - registers the `/diary` slash command (placeholder response)
- * - registers `/api/dsh-diary/health` and `/api/dsh-diary/smoke` routes
- * - proves `$DSH_HOME/diaries/` can be written and read back
- *
- * The diary state machine, AI summarization and storage layer are implemented
- * in later phases.
+ * Phase 1 wires the manual diary loop:
+ * - `/diary` slash command opens / backfills the current session diary
+ * - session REST endpoints under `/api/dsh-diary/sessions/:sessionId/*`
+ *   drive state polling, draft autosave, save, cancel and rebuild
+ * - saved entries live under `$DSH_HOME/diaries`, drafts under `.drafts/`
  */
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+
+import { DiaryError, DiaryService } from './diary-service.js'
+import {
+  atomicWriteFile,
+  diariesDir,
+  resolveDshHome,
+} from './storage.js'
+
+export { atomicWriteFile, diariesDir, resolveDshHome }
+export { DiaryError, DiaryService }
 
 export const name = 'dsh-diary-plugin'
 
-/** `webServer` is always present in the web profile; `commands` is resolved lazily. */
+/** `webServer` is always present in the web profile; other services are resolved lazily. */
 export const inject = ['webServer']
 
 export const ROUTE_PREFIX = '/api/dsh-diary'
 export const HEALTH_PATH = `${ROUTE_PREFIX}/health`
 export const SMOKE_PATH = `${ROUTE_PREFIX}/smoke`
+export const SESSION_PREFIX = `${ROUTE_PREFIX}/sessions/`
 
 /**
- * Resolve the DSH home directory: explicit env `DSH_HOME` (with `~` expansion)
- * wins, otherwise `~/.dsh`, matching `@deepseek-ai/dsh-home-paths`.
- *
- * @param {NodeJS.ProcessEnv} [env]
- * @param {string} [homedir]
- * @returns {string}
- */
-export function resolveDshHome(env = process.env, homedir = os.homedir()) {
-  const raw = typeof env.DSH_HOME === 'string' ? env.DSH_HOME.trim() : ''
-  if (raw.length === 0) return path.join(homedir, '.dsh')
-  if (raw === '~') return homedir
-  if (raw.startsWith('~/') || raw.startsWith('~\\')) return path.join(homedir, raw.slice(2))
-  return path.resolve(raw)
-}
-
-/**
- * Diaries directory under the DSH home. Phase 1 will add the formal
- * `YYYY/MM/<date>-<slug>-<shortId>.md` layout and `.drafts/`.
- *
- * @param {string} [dshHome]
- * @returns {string}
- */
-export function diariesDir(dshHome = resolveDshHome()) {
-  return path.join(dshHome, 'diaries')
-}
-
-/**
- * Atomic write: write to a sibling temporary file, then rename over target.
- *
- * @param {string} file
- * @param {string} content
- */
-export async function atomicWriteFile(file, content) {
-  await mkdir(path.dirname(file), { recursive: true })
-  const temp = `${file}.${process.pid}.${Date.now()}.tmp`
-  try {
-    await writeFile(temp, content, 'utf8')
-    await rename(temp, file)
-  } catch (error) {
-    await rm(temp, { force: true }).catch(() => {})
-    throw error
-  }
-}
-
-/**
- * Write and read back the smoke diary markdown file.
+ * Write and read back the smoke diary markdown file (kept for quick probes).
  *
  * @param {{ dshHome?: string, now?: Date }} [options]
  * @returns {Promise<{ file: string, content: string, roundTrip: boolean }>}
@@ -83,7 +46,7 @@ export async function writeSmokeDiary(options = {}) {
     `createdAt: ${stamp}`,
     '---',
     '',
-    '# 复盘日志 · 阶段 0 冒烟测试',
+    '# 复盘日志 · 冒烟测试',
     '',
     `- 写入时间：${stamp}`,
     `- 插件：${name}`,
@@ -110,11 +73,6 @@ export async function readSmokeDiary(options = {}) {
   }
 }
 
-/**
- * @param {import('node:http').ServerResponse} res
- * @param {number} status
- * @param {unknown} payload
- */
 function sendJson(res, status, payload, extraHeaders = {}) {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -124,13 +82,157 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload))
 }
 
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Read and parse a bounded JSON request body.
+ *
+ * @param {import('node:http').IncomingMessage} req
+ * @param {number} [limit]
+ * @returns {Promise<any>}
+ */
+function readJsonBody(req, limit = 1_000_000) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    let settled = false
+    const fail = (error) => {
+      if (settled) return
+      settled = true
+      reject(error)
+    }
+    req.on('data', (chunk) => {
+      if (settled) return
+      size += chunk.length
+      if (size > limit) {
+        fail(new DiaryError('请求体过大。', 413, 'BODY_TOO_LARGE'))
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      if (settled) return
+      settled = true
+      const text = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString('utf8').trim()
+      if (text.length === 0) {
+        resolve(undefined)
+        return
+      }
+      try {
+        resolve(JSON.parse(text))
+      } catch {
+        reject(new DiaryError('请求体不是有效的 JSON。', 400, 'BAD_JSON'))
+      }
+    })
+    req.on('error', (error) => fail(error))
+  })
+}
+
+async function handleSessionRoute(req, res, url, service) {
+  const rest = url.pathname.slice(SESSION_PREFIX.length)
+  const slash = rest.indexOf('/')
+  if (slash <= 0 || slash === rest.length - 1) {
+    sendJson(res, 404, { error: 'not found' })
+    return
+  }
+  let sessionId
+  try {
+    sessionId = decodeURIComponent(rest.slice(0, slash))
+  } catch {
+    sendJson(res, 400, { error: 'bad session id' })
+    return
+  }
+  const action = rest.slice(slash + 1)
+  if (sessionId.length === 0) {
+    sendJson(res, 404, { error: 'not found' })
+    return
+  }
+
+  try {
+    if (action === 'state') {
+      if (req.method !== 'GET') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      sendJson(res, 200, await service.getState(sessionId))
+      return
+    }
+
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { error: 'method not allowed' })
+      return
+    }
+
+    let state
+    switch (action) {
+      case 'open':
+        state = await service.open(sessionId)
+        break
+      case 'draft': {
+        const body = await readJsonBody(req)
+        state = await service.updateDraft(sessionId, body)
+        break
+      }
+      case 'save': {
+        const body = await readJsonBody(req)
+        state = await service.save(sessionId, body)
+        break
+      }
+      case 'cancel':
+        state = await service.cancel(sessionId)
+        break
+      case 'rebuild-request':
+        state = await service.requestRebuild(sessionId)
+        break
+      case 'rebuild-dismiss':
+        state = await service.dismissRebuild(sessionId)
+        break
+      case 'rebuild':
+        state = await service.rebuild(sessionId)
+        break
+      default:
+        sendJson(res, 404, { error: 'not found' })
+        return
+    }
+    sendJson(res, 200, state)
+  } catch (error) {
+    if (error instanceof DiaryError) {
+      sendJson(res, error.status, { error: error.message, code: error.code })
+      return
+    }
+    sendJson(res, 500, { error: errorMessage(error) })
+  }
+}
+
 /**
  * Build the Node HTTP handler for all plugin routes.
  *
- * @param {{ dshHome?: string }} [options]
- * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
+ * @param {{
+ *   dshHome?: string | (() => string),
+ *   service?: DiaryService,
+ *   getSession?: (sessionId: string) => any,
+ *   getAgent?: (sessionId: string) => any,
+ *   getLlm?: () => any,
+ *   getDefaultSelection?: () => any,
+ *   summarize?: any,
+ *   now?: () => Date,
+ *   config?: Record<string, any>,
+ * }} [options]
  */
 export function createWebHandler(options = {}) {
+  const service = options.service ?? new DiaryService({
+    dshHome: options.dshHome,
+    getSession: options.getSession,
+    getAgent: options.getAgent,
+    getLlm: options.getLlm,
+    getDefaultSelection: options.getDefaultSelection,
+    summarize: options.summarize,
+    now: options.now,
+    config: options.config,
+  })
+
   return async (req, res) => {
     let url
     try {
@@ -140,16 +242,22 @@ export function createWebHandler(options = {}) {
       return
     }
 
+    if (url.pathname.startsWith(SESSION_PREFIX)) {
+      await handleSessionRoute(req, res, url, service)
+      return
+    }
+
     if (url.pathname === HEALTH_PATH) {
       if (req.method !== 'GET') {
         sendJson(res, 405, { error: 'method not allowed' })
         return
       }
-      const dshHome = options.dshHome ?? resolveDshHome()
+      const rawHome = typeof options.dshHome === 'function' ? options.dshHome() : options.dshHome
+      const dshHome = rawHome ?? resolveDshHome()
       sendJson(res, 200, {
         ok: true,
         plugin: name,
-        phase: 0,
+        phase: 1,
         dshHome,
         diariesDir: diariesDir(dshHome),
       })
@@ -174,7 +282,7 @@ export function createWebHandler(options = {}) {
         }
         sendJson(res, 405, { error: 'method not allowed' })
       } catch (error) {
-        sendJson(res, 500, { ok: false, error: error instanceof Error ? error.message : String(error) })
+        sendJson(res, 500, { ok: false, error: errorMessage(error) })
       }
       return
     }
@@ -183,18 +291,38 @@ export function createWebHandler(options = {}) {
   }
 }
 
+function optionalService(ctx, key) {
+  try {
+    if (typeof ctx.get === 'function') {
+      const value = ctx.get(key)
+      if (value !== undefined) return value
+    }
+  } catch {
+    // fall through
+  }
+  try {
+    return ctx[key]
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Register the `/diary` slash command. `commands` is optional: its absence must
  * not stop the rest of the plugin from applying.
  *
  * @param {any} ctx
+ * @param {DiaryService} service
  */
-function registerCommands(ctx) {
+function registerCommands(ctx, service) {
   ctx.inject(['commands'], (inner) => {
     inner.effect(
       () => inner.commands.register({
         name: 'diary',
-        description: '复盘日志：记录当前会话（阶段 0 占位）',
+        description: '复盘日志：打开或根据当前会话生成复盘（/diary rebuild 重新生成）',
+        // Declaring unstructured input lets the composer keep the command token
+        // active so arguments such as `rebuild` can follow `/diary`.
+        input: { hint: '可选：rebuild 重新生成' },
         handler: async (invocation) => {
           const raw = typeof invocation?.rawInput === 'string' ? invocation.rawInput.trim() : ''
           if (raw === 'smoke') {
@@ -202,16 +330,13 @@ function registerCommands(ctx) {
               const written = await writeSmokeDiary()
               return {
                 kind: 'success',
-                text: `[阶段 0] 已写入并读回测试复盘：${written.file}`,
+                text: `已写入并读回测试复盘：${written.file}`,
               }
             } catch (error) {
-              return { kind: 'error', text: `写入测试复盘失败：${error instanceof Error ? error.message : String(error)}` }
+              return { kind: 'error', text: `写入测试复盘失败：${errorMessage(error)}` }
             }
           }
-          return {
-            kind: 'success',
-            text: '[阶段 0] /diary 已注册，占位响应。输入 /diary smoke 可验证 $DSH_HOME/diaries 写入。',
-          }
+          return service.handleCommand(invocation, raw)
         },
       }),
       'dsh-diary-plugin: /diary command',
@@ -221,9 +346,32 @@ function registerCommands(ctx) {
 
 /**
  * @param {any} ctx
+ * @param {Record<string, any>} [config]
  */
-export function apply(ctx) {
-  const handler = createWebHandler()
+export function apply(ctx, config = {}) {
+  const service = new DiaryService({
+    dshHome: () => resolveDshHome(),
+    getSession: (sessionId) => {
+      const sessions = optionalService(ctx, 'sessions')
+      const live = sessions && typeof sessions.get === 'function' ? sessions.get(sessionId) : undefined
+      if (live) return live
+      const agents = optionalService(ctx, 'agents')
+      return agents && typeof agents.get === 'function' ? agents.get(sessionId)?.session : undefined
+    },
+    getAgent: (sessionId) => {
+      const agents = optionalService(ctx, 'agents')
+      return agents && typeof agents.get === 'function' ? agents.get(sessionId) : undefined
+    },
+    getLlm: () => optionalService(ctx, 'llm'),
+    getDefaultSelection: () => {
+      const defaults = optionalService(ctx, 'agentDefaultModel')
+      return defaults && typeof defaults.currentSelection === 'function' ? defaults.currentSelection() : undefined
+    },
+    config: config ?? {},
+  })
+
+  const handler = createWebHandler({ service })
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler }), 'dsh-diary-plugin: api routes')
-  registerCommands(ctx)
+  ctx.effect(() => () => service.dispose(), 'dsh-diary-plugin: diary jobs')
+  registerCommands(ctx, service)
 }
